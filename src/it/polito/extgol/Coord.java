@@ -11,7 +11,7 @@ import jakarta.persistence.Embeddable;
 @Embeddable
 public class Coord {
 
-    /** The X (column) position on the board.. */
+    /** The X (column) position on the board. */
     private int x;
 
     /** The Y (row) position on the board. */

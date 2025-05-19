@@ -258,8 +258,7 @@ public class Cell implements Evolvable, Interactable {
      * @return the number of life points the cell currently has
      */
     public int getLifePoints() {
-        // TODO Auto-generated method stub
-        return 0;
+        return lifepoints;
     }
 
     /**
@@ -268,7 +267,7 @@ public class Cell implements Evolvable, Interactable {
      * @param lifePoints the new number of life points to assign to the cell
      */
     public void setLifePoints(int lifePoints) {
-        // TODO Auto-generated method stub
+        this.lifepoints = lifePoints;
     }
 
     /**
@@ -289,8 +288,10 @@ public class Cell implements Evolvable, Interactable {
      *
      * @param t the CellType to set (e.g., BASIC, HIGHLANDER, LONER, SOCIAL)
      */
+    
+    protected CellType type = CellType.BASIC;
     public void setType(CellType t) {
-        // TODO Auto-generated method stub
+            this.type = t;
     }
 
     /**

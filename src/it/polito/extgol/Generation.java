@@ -114,9 +114,16 @@ public class Generation {
      * @param type   the cell type to assign
      */
     public void setType(List<Coord> coords, CellType type) {
-
-        // to be implemented for R1
+    for (Coord c : coords) {
+        Cell cell = board.getTile(c).getCell();
+        if (cell != null) {
+            cell.setType(type);
+        } else {
+            throw new IllegalStateException("No cell found at coordinate: " + c);
+        }
     }
+    this.snapCells(); 
+}
 
     /**
      * Creates the initial generation (step 0) with all cells dead,

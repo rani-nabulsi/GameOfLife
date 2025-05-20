@@ -135,7 +135,7 @@ public class Cell implements Evolvable, Interactable {
 
         return willLive;
     }
-
+    //bvh
     /**
      * Retrieves all tiles adjacent to this cell's tile.
      *

@@ -18,7 +18,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.MapKey;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
-
+//
 /**
  * Entity representing the game board grid in the Extended Game of Life.
  *

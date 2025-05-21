@@ -17,13 +17,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Transient;
-
+import it.polito.extgol.Interactable;
 /**
  * Entity representing a single square on the Game of Life board.
  * Holds coordinate position, occupying Cell, and link back to its Board.
  */
 @Entity
-public class Tile {
+public class Tile implements Interactable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,6 +63,9 @@ public class Tile {
     /** Neighboring tiles for interactions. Not persisted. */
     @Transient
     private Set<Tile> neighbors = new HashSet<Tile>();
+
+    @Column (name = "life_point_modifier", nullable = false)
+    private int lifePointModifier = 0;
 
     /**
      * Default constructor required by JPA.
@@ -193,8 +196,19 @@ public class Tile {
      * @return the integer modifier to a cell’s lifePoints when evolving
      */
     public Integer getLifePointModifier() {
-        // TODO Auto-generated method stub
-        return 0;
+        
+        return lifePointModifier;
     }
 
+
+    public void setLifePointModifier(int lifePointModifier){
+        this.lifePointModifier=lifePointModifier;
+    }
+
+    @Override
+    public void interact(Cell c) {  
+        if (c != null) {
+            c.setLifePoints(c.getLifePoints() + lifePointModifier);
+        }
+}
 }

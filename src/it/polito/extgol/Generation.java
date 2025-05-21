@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.HashSet;
+import java.util.IntSummaryStatistics;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -20,7 +22,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-
+import jakarta.persistence.Transient;
 /**
  * Entity representing a generation within a Game of Life simulation.
  * Each generation records the game state of every cell on the board at its
@@ -69,6 +71,9 @@ public class Generation {
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
 
+    
+    @Transient  
+    private Map<Cell, Integer> energyStates = new HashMap<>();
     /**
      * Protected no-argument constructor required by JPA.
      *
@@ -138,6 +143,7 @@ public class Generation {
         game.clearGenerations();
         Generation init = new Generation(game, board, 0);
         init.snapCells();
+        init.snapEnergy();
         game.addGeneration(init, 0);
         return init;
     }
@@ -161,6 +167,7 @@ public class Generation {
         Generation init = new Generation(game, board, 0);
         init.setState(aliveCells, true);
         init.snapCells();
+        init.snapEnergy();
         game.addGeneration(init, 0);
         return init;
     }
@@ -178,7 +185,8 @@ public class Generation {
 
         Generation next = new Generation(prev.getGame(), prev.getBoard(), prev.getStep() + 1);
         next.snapCells();
-        prev.getGame().addGeneration(next, prev.getStep() + 1);
+        next.snapEnergy();
+        prev.getGame().addGeneration(next, next.step);
         return next;
     }
 
@@ -207,6 +215,15 @@ public class Generation {
         return Map.copyOf(cellAlivenessStates);
     }
 
+    private Map<Cell, Integer> snapEnergy() {
+        energyStates.clear();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            energyStates.put(cell, cell.getLifePoints());
+        }
+        return Map.copyOf(energyStates);
+    }
+
     /**
      * Retrieves all cells that are marked as alive in this generation’s snapshot.
      *
@@ -233,9 +250,10 @@ public class Generation {
 
         for (Coord c : coords) {
             Cell cell = board.getTile(c).getCell();
-            cell.setAlive(true);
+            cell.setAlive(aliveness);
         }
         this.snapCells();
+        snapEnergy();
     }
 
     /**
@@ -256,23 +274,12 @@ public class Generation {
         return step;
     }
 
-    /**
-     * Returns the Game instance that owns this generation.
-     *
-     * @return the parent Game to which this Generation belongs
-     */
+    
     public Game getGame() {
         return game;
     }
 
-    /**
-     * Sets the owning Game for this Generation.
-     *
-     * Establishes the back-reference from this Generation to its Game,
-     * ensuring proper linkage when rebuilding or persisting the generation history.
-     *
-     * @param game the Game instance to associate with this Generation
-     */
+
     public void setGame(Game game) {
         this.game = game;
     }
@@ -312,8 +319,7 @@ public class Generation {
      * @return a Map from Cell to its Integer lifePoints value
      */
     public Map<Cell, Integer> getEnergyStates() {
-        // TODO: create energy states getter
-        return null;
+        return Map.copyOf(energyStates);
     }
 
     /**
@@ -323,8 +329,8 @@ public class Generation {
      *         = dead)
      */
     public Map<Cell, Boolean> getCellAlivenessStates() {
-        // TODO: create aliveness states getter
-        return null;
+        
+        return Map.copyOf(cellAlivenessStates);
     }
 
     /**

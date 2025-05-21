@@ -23,7 +23,7 @@ import jakarta.persistence.Transient;
  * Serves as the base class for all cell types, embedding its board coordinates,
  * alive/dead state, energy budget (lifePoints), and interaction mood.
  * Each Cell is linked to a Board, Game, Tile, and a history of Generations.
- * Implements Evolvable to apply Conway’s rules plus energy checks each
+ * Implements Evolvable to apply Conway's rules plus energy checks each
  * generation,
  * and Interactable to model cell–cell energy exchanges.
  */
@@ -101,7 +101,7 @@ public class Cell implements Evolvable, Interactable {
     }
 
     /**
-     * Applies the classic Conway’s Game of Life rules to calculate the cell’s next
+     * Applies the classic Conway's Game of Life rules to calculate the cell's next
      * alive/dead state.
      *
      * Rules:
@@ -149,7 +149,7 @@ public class Cell implements Evolvable, Interactable {
     }
 
     /**
-     * Counts the number of live cells adjacent to this cell’s tile.
+     * Counts the number of live cells adjacent to this cell's tile.
      *
      * Iterates over all neighboring tiles and increments the count for each
      * tile that hosts an alive Cell.
@@ -166,11 +166,11 @@ public class Cell implements Evolvable, Interactable {
     }
 
     /**
-     * Registers this cell in the specified generation’s back-reference list.
+     * Registers this cell in the specified generation's back-reference list.
      *
      * Used internally by the ORM to maintain the relationship between
      * cells and the generations they belong to. Adds the given generation
-     * to the cell’s internal history.
+     * to the cell's internal history.
      *
      * @param gen the Generation instance to associate with this cell
      */
@@ -183,9 +183,9 @@ public class Cell implements Evolvable, Interactable {
      * appeared.
      *
      * Returns a copy of the internal list to prevent external modification
-     * of the cell’s generation history.
+     * of the cell's generation history.
      *
-     * @return an immutable List of Generation instances tracking this cell’s
+     * @return an immutable List of Generation instances tracking this cell's
      *         lineage
      */
     public List<Generation> getGenerations() {
@@ -195,7 +195,7 @@ public class Cell implements Evolvable, Interactable {
     /**
      * Returns the X coordinate of this cell on the board.
      *
-     * @return the cell’s X position
+     * @return the cell's X position
      */
     public int getX() {
         return this.cellCoord.getX();
@@ -204,7 +204,7 @@ public class Cell implements Evolvable, Interactable {
     /**
      * Returns the Y coordinate of this cell on the board.
      *
-     * @return the cell’s Y position
+     * @return the cell's Y position
      */
     public int getY() {
         return this.cellCoord.getY();
@@ -213,7 +213,7 @@ public class Cell implements Evolvable, Interactable {
     /**
      * Retrieves the full coordinate object for this cell.
      *
-     * @return a Coord instance representing this cell’s position
+     * @return a Coord instance representing this cell's position
      */
     public Coord getCoordinates() {
         return this.cellCoord;
@@ -238,12 +238,12 @@ public class Cell implements Evolvable, Interactable {
     }
 
     /**
-     * Returns a string representation of this cell’s position in the format "x,y".
+     * Returns a string representation of this cell's position in the format "x,y".
      *
      * Overrides Object.toString() to provide a concise coordinate-based
      * representation.
      * 
-     * @return a comma-separated string of the cell’s X and Y coordinates
+     * @return a comma-separated string of the cell's X and Y coordinates
      */
     @Override
     public String toString() {
@@ -288,10 +288,14 @@ public class Cell implements Evolvable, Interactable {
      *
      * @param t the CellType to set (e.g., BASIC, HIGHLANDER, LONER, SOCIAL)
      */
-    
     protected CellType type = CellType.BASIC;
+    
     public void setType(CellType t) {
-            this.type = t;
+        this.type = t;
+    }
+
+    public CellType getType() {
+        return this.type;
     }
 
     /**
@@ -306,7 +310,7 @@ public class Cell implements Evolvable, Interactable {
     /**
      * Retrieves the current mood of this cell.
      *
-     * @return the CellMood representing the cell’s interaction style
+     * @return the CellMood representing the cell's interaction style
      */
     public CellMood getMood() {
         // TODO Auto-generated method stub

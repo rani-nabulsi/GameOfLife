@@ -328,6 +328,10 @@ public class Game {
      */
     public static Map<Integer, EventType> loadEvents(Game game) {
         // TODO: implement repository loading
+        
+        if (game == null) {
+            throw new IllegalArgumentException("Game not found in repository");
+        }
         return Map.copyOf(game.getEventMapInternal()); 
     }
 

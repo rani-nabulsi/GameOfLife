@@ -275,11 +275,25 @@ public class Generation {
     }
 
     
+    /**
+     * Returns the Game instance that owns this generation.
+     *
+     * @return the parent Game to which this Generation belongs
+     */
+
     public Game getGame() {
         return game;
     }
 
-
+    /**
+     * Sets the owning Game for this Generation.
+     *
+     * Establishes the back-reference from this Generation to its Game,
+     * ensuring proper linkage when rebuilding or persisting the generation history.
+     *
+     * @param game the Game instance to associate with this Generation
+     */
+    
     public void setGame(Game game) {
         this.game = game;
     }

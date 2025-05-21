@@ -313,11 +313,25 @@ public class Board {
         return null;
     }
 
-    
+    /**
+     * Returns the total number of alive cells in the given generation.
+     *
+     * @param gen the Generation instance to analyze
+     * @return the count of alive cells in gen
+     */
+
     public Integer countCells(Generation generation) {
         return generation.getAliveCells().size();
     }
 
+
+    /**
+     * Finds the single cell with the highest lifePoints in the given generation.
+     * In case of a tie, returns the cell closest to the top-left corner.
+     *
+     * @param gen the Generation instance to analyze
+     * @return the Cell with maximum lifePoints, or null if no cells are alive
+     */
     
     public Cell getHighestEnergyCell(Generation gen) {
         return gen.getAliveCells().stream()
@@ -332,13 +346,25 @@ public class Board {
             .orElse(null);
     }
 
-    
+    /**
+     * Groups all alive cells in the generation by their current lifePoints.
+     *
+     * @param gen the Generation instance to analyze
+     * @return a Map from lifePoints value to the List of Cells having that energy
+     */
+
     public Map<Integer, List<Cell>> getCellsByEnergyLevel(Generation gen) {
         return gen.getAliveCells().stream()
             .collect(Collectors.groupingBy(c -> gen.getEnergyStates().get(c)));
     }
 
-    
+    /**
+     * Counts alive cells per CellType in the given generation.
+     *
+     * @param gen the Generation instance to analyze
+     * @return a Map from CellType to the count of alive cells of that type
+     */
+
     public Map<CellType, Integer> countCellsByType(Generation gen) {
         return gen.getAliveCells().stream()
             .collect(Collectors.groupingBy(
@@ -347,7 +373,15 @@ public class Board {
             ));
     }
 
-    
+
+    /**
+     * Returns the top n cells sorted by descending lifePoints.
+     *
+     * @param gen the Generation instance to analyze
+     * @param n   the number of top-energy cells to return
+     * @return a List of the top n Cells by lifePoints, in descending order
+     */
+
     public List<Cell> topEnergyCells(Generation gen, int n) {
         return gen.getAliveCells().stream()
             .sorted((c1, c2) -> Integer.compare(gen.getEnergyStates().get(c2), gen.getEnergyStates().get(c1)))
@@ -356,12 +390,26 @@ public class Board {
     }
 
     
+    /**
+     * Groups each alive cell by its number of live neighbors.
+     *
+     * @param gen the Generation instance to analyze
+     * @return a Map from neighbor count to the List of Cells having that many alive neighbors
+     */
+
     public Map<Integer, List<Cell>> groupByAliveNeighborCount(Generation gen) {
         return gen.getAliveCells().stream()
             .collect(Collectors.groupingBy(Cell::countAliveNeighbors));
     }
 
     
+    /**
+     * Computes summary statistics (count, min, max, sum, average) over all alive cells’ lifePoints.
+     *
+     * @param gen the Generation instance to analyze
+     * @return an IntSummaryStatistics with aggregated lifePoints metrics
+     */
+
     public IntSummaryStatistics energyStatistics(Generation gen) {
         return gen.getAliveCells().stream()
             .mapToInt(c->gen.getEnergyStates().get(c))
@@ -369,6 +417,14 @@ public class Board {
     }
 
     
+    /**
+     * Returns a time series of energy statistics for each generation step in [fromStep, toStep].
+     *
+     * @param fromStep the starting generation index (inclusive)
+     * @param toStep   the ending generation index (inclusive)
+     * @return a Map from generation step index to its IntSummaryStatistics
+     */
+
     public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
         Map<Integer, IntSummaryStatistics> stats = new HashMap<>();
         List<Generation> generations = game.getGenerations();

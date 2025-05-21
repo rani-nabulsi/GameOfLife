@@ -361,7 +361,7 @@ public class Board {
     }
 
     /*
-     * retirns the neighbors of a given cell
+     * returns the neighbors of a given cell
      */
     public List<Cell> getNeighbors(Cell cell) {
     List<Cell> neighbors = new ArrayList<>();

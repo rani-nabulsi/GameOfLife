@@ -112,7 +112,37 @@ public class ExtendedGameOfLife {
      */
     public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
         // TODO: implement for R3
-        return null;
+        Generation current = game.getStart();
+        for (int i = 0; i < steps; i++) {
+            // 1) get the event for this generation
+            EventType event = null;
+            if (eventMap != null && eventMap.containsKey(i)) {
+                event = eventMap.get(i);
+            }
+        
+
+            // 2) apply the event to the start of this generation
+            if (event != null) {
+                if (event == EventType.BLOOD_MOON) {
+                    game.applyBloodMoon();
+                } else {
+                    for (Tile tile : game.getBoard().getTiles()) {
+                        Cell cell = tile.getCell();
+                        if (cell != null) {
+                            game.unrollEvent(event, cell);
+                        }
+                    }
+                }
+
+                // 3) store the event in the game's persistent event schedule
+                game.getEventMapInternal().put(i, event);
+        }
+
+        // 4) evolve the game to the next generation
+            Generation next = evolve(current);
+            current = next;
+        }
+        return game;
     }
 
     /**

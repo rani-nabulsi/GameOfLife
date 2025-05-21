@@ -178,7 +178,11 @@ public class Board {
      public void step() {
         //cell energy interactions
         for (Tile t : tiles.values()) {
-            t.interact(t.getCell());
+            Cell c=t.getCell();
+            if (c.isAlive()) {
+
+                t.interact(c);
+            }
         }
         // Count alive neighbors
         Map<Tile, Integer> counts = new HashMap<>();
@@ -187,7 +191,10 @@ public class Board {
         }
         // Evolve each cell
         for (Map.Entry<Tile, Integer> e : counts.entrySet()) {
-            e.getKey().getCell().evolve(e.getValue());
+            Cell c=e.getKey().getCell();
+            boolean nextAlive= c.evolve(e.getValue());
+            c.setAlive(nextAlive);
+        
         }
     }
     
@@ -315,7 +322,7 @@ public class Board {
     public Cell getHighestEnergyCell(Generation gen) {
         return gen.getAliveCells().stream()
             .max((c1, c2) -> {
-                int energyCompare = Integer.compare(c1.getLifePoints(), c2.getLifePoints());
+                int energyCompare = Integer.compare(gen.getEnergyStates().get(c1), gen.getEnergyStates().get(c2));
                 if (energyCompare != 0) return energyCompare;
                 // If energy is equal, compare by coordinates (top-left first)
                 int yCompare = Integer.compare(c1.getY(), c2.getY());
@@ -328,7 +335,7 @@ public class Board {
     
     public Map<Integer, List<Cell>> getCellsByEnergyLevel(Generation gen) {
         return gen.getAliveCells().stream()
-            .collect(Collectors.groupingBy(Cell::getLifePoints));
+            .collect(Collectors.groupingBy(c -> gen.getEnergyStates().get(c)));
     }
 
     
@@ -343,7 +350,7 @@ public class Board {
     
     public List<Cell> topEnergyCells(Generation gen, int n) {
         return gen.getAliveCells().stream()
-            .sorted((c1, c2) -> Integer.compare(c2.getLifePoints(), c1.getLifePoints()))
+            .sorted((c1, c2) -> Integer.compare(gen.getEnergyStates().get(c2), gen.getEnergyStates().get(c1)))
             .limit(n)
             .collect(Collectors.toList());
     }
@@ -357,7 +364,7 @@ public class Board {
     
     public IntSummaryStatistics energyStatistics(Generation gen) {
         return gen.getAliveCells().stream()
-            .mapToInt(Cell::getLifePoints)
+            .mapToInt(c->gen.getEnergyStates().get(c))
             .summaryStatistics();
     }
 

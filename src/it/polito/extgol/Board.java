@@ -18,6 +18,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.MapKey;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import it.polito.extgol.Interactable;
 
 /**
  * Entity representing the game board grid in the Extended Game of Life.
@@ -124,7 +125,7 @@ public class Board {
      * Populates and links all Tile instances for this Board.
      *
      * This method clears any existing tiles, then:
-     *   1. Creates a Tile at each (x, y) coordinate within the board’s width and height,
+     *   1. Creates a Tile at each (x, y) coordinate within the board's width and height,
      *      associates it with this Board and its Game, and stores it in the tiles map.
      *   2. Iterates over every Tile to establish neighbor relationships by
      *      calling Tile's initializeNeighbors(...) with the adjacent tiles.
@@ -149,7 +150,7 @@ public class Board {
     /**
      * Computes and returns all neighboring Tiles surrounding the specified tile.
      *
-     * Iterates over the eight possible offsets (dx, dy) around the tile’s coordinates,
+     * Iterates over the eight possible offsets (dx, dy) around the tile's coordinates,
      * skips the tile itself, and includes only those tiles that exist within the neighborhood.
      *
      * @param tile the central Tile for which neighbors are sought
@@ -174,6 +175,24 @@ public class Board {
         return adj;
     }
 
+     public void step() {
+        //cell energy interactions
+        for (Tile t : tiles.values()) {
+            t.interact(t.getCell());
+        }
+        // Count alive neighbors
+        Map<Tile, Integer> counts = new HashMap<>();
+        for (Tile t : tiles.values()) {
+            counts.put(t, t.getCell().countAliveNeighbors());
+        }
+        // Evolve each cell
+        for (Map.Entry<Tile, Integer> e : counts.entrySet()) {
+            e.getKey().getCell().evolve(e.getValue());
+        }
+    }
+    
+
+
     /**
     * Getters and setters
     */
@@ -181,7 +200,7 @@ public class Board {
     /**
      * Returns the unique identifier for this Board.
      *
-     * @return the board’s id
+     * @return the board's id
      */
     public int getId() {
         return id;
@@ -200,7 +219,7 @@ public class Board {
     /**
      * Returns an immutable list of all Tiles on this Board.
      *
-     * This defensive copy prevents external modification of the board’s tile collection.
+     * This defensive copy prevents external modification of the board's tile collection.
      *
      * @return a List of all Tile instances on the board
      */
@@ -237,9 +256,29 @@ public class Board {
         StringBuilder sb = new StringBuilder();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                sb.append(alive.contains(new Coord(x, y)) ? 'C' : '0');
+                Coord coord = new Coord(x, y);
+                if (alive.contains(coord)) {
+                    Cell cell = getTile(coord).getCell();
+                    switch (cell.getType()) {
+                        case BASIC:
+                            sb.append('C');
+                            break;
+                        case HIGHLANDER:
+                            sb.append('H');
+                            break;
+                        case LONER:
+                            sb.append('L');
+                            break;
+                        case SOCIAL:
+                            sb.append('S');
+                            break;
+                        default:
+                            sb.append('C');
+                    }
+                } else {
+                    sb.append('0');
+                }
             }
-            // use height here so you don't append a newline after the last row
             if (y < height - 1) {
                 sb.append('\n');
             }
@@ -259,98 +298,79 @@ public class Board {
      * @return the newly created Interactable tile
      */
     public static Interactable setInteractableTile(Board board, Coord coord, Integer lifePointsModifier) {
-        // TODO: implement setting an Interactable tile in the board's tiles map
+        Tile t = board.tiles.get(coord);
+        if (t != null) {
+            t.setLifePointModifier(lifePointsModifier); 
+            return t;
+        }
         return null;
     }
 
-    /**
-     * Returns the total number of alive cells in the given generation.
-     *
-     * @param gen the Generation instance to analyze
-     * @return the count of alive cells in gen
-     */
+    
     public Integer countCells(Generation generation) {
-        // TODO: count and return the number of cells where isAlive == true
-        return -1;
+        return generation.getAliveCells().size();
     }
 
-    /**
-     * Finds the single cell with the highest lifePoints in the given generation.
-     * In case of a tie, returns the cell closest to the top-left corner.
-     *
-     * @param gen the Generation instance to analyze
-     * @return the Cell with maximum lifePoints, or null if no cells are alive
-     */
+    
     public Cell getHighestEnergyCell(Generation gen) {
-        // TODO: locate and return the highest-energy cell per the spec
-        return null;
+        return gen.getAliveCells().stream()
+            .max((c1, c2) -> {
+                int energyCompare = Integer.compare(c1.getLifePoints(), c2.getLifePoints());
+                if (energyCompare != 0) return energyCompare;
+                // If energy is equal, compare by coordinates (top-left first)
+                int yCompare = Integer.compare(c1.getY(), c2.getY());
+                if (yCompare != 0) return yCompare;
+                return Integer.compare(c1.getX(), c2.getX());
+            })
+            .orElse(null);
     }
 
-    /**
-     * Groups all alive cells in the generation by their current lifePoints.
-     *
-     * @param gen the Generation instance to analyze
-     * @return a Map from lifePoints value to the List of Cells having that energy
-     */
+    
     public Map<Integer, List<Cell>> getCellsByEnergyLevel(Generation gen) {
-        // TODO: build and return grouping of alive cells by lifePoints
-        return null;
+        return gen.getAliveCells().stream()
+            .collect(Collectors.groupingBy(Cell::getLifePoints));
     }
 
-    /**
-     * Counts alive cells per CellType in the given generation.
-     *
-     * @param gen the Generation instance to analyze
-     * @return a Map from CellType to the count of alive cells of that type
-     */
+    
     public Map<CellType, Integer> countCellsByType(Generation gen) {
-        // TODO: query or iterate to count alive cells by CellType
-        return null;
+        return gen.getAliveCells().stream()
+            .collect(Collectors.groupingBy(
+                Cell::getType,
+                Collectors.collectingAndThen(Collectors.counting(), Long::intValue)
+            ));
     }
 
-    /**
-     * Returns the top n cells sorted by descending lifePoints.
-     *
-     * @param gen the Generation instance to analyze
-     * @param n   the number of top-energy cells to return
-     * @return a List of the top n Cells by lifePoints, in descending order
-     */
+    
     public List<Cell> topEnergyCells(Generation gen, int n) {
-        // TODO: sort alive cells by lifePoints and return the first n
-        return null;
+        return gen.getAliveCells().stream()
+            .sorted((c1, c2) -> Integer.compare(c2.getLifePoints(), c1.getLifePoints()))
+            .limit(n)
+            .collect(Collectors.toList());
     }
 
-    /**
-     * Groups each alive cell by its number of live neighbors.
-     *
-     * @param gen the Generation instance to analyze
-     * @return a Map from neighbor count to the List of Cells having that many alive neighbors
-     */
+    
     public Map<Integer, List<Cell>> groupByAliveNeighborCount(Generation gen) {
-        // TODO: group alive cells based on countAliveNeighbors()
-        return null;
+        return gen.getAliveCells().stream()
+            .collect(Collectors.groupingBy(Cell::countAliveNeighbors));
     }
 
-    /**
-     * Computes summary statistics (count, min, max, sum, average) over all alive cells’ lifePoints.
-     *
-     * @param gen the Generation instance to analyze
-     * @return an IntSummaryStatistics with aggregated lifePoints metrics
-     */
+    
     public IntSummaryStatistics energyStatistics(Generation gen) {
-        // TODO: collect lifePoints of all alive cells into an IntSummaryStatistics
-        return null;
+        return gen.getAliveCells().stream()
+            .mapToInt(Cell::getLifePoints)
+            .summaryStatistics();
     }
 
-    /**
-     * Returns a time series of energy statistics for each generation step in [fromStep, toStep].
-     *
-     * @param fromStep the starting generation index (inclusive)
-     * @param toStep   the ending generation index (inclusive)
-     * @return a Map from generation step index to its IntSummaryStatistics
-     */
+    
     public Map<Integer, IntSummaryStatistics> getTimeSeriesStats(int fromStep, int toStep) {
-        // TODO: iterate generations in range and compute energyStatistics for each
-        return null;
+        Map<Integer, IntSummaryStatistics> stats = new HashMap<>();
+        List<Generation> generations = game.getGenerations();
+        for (int step = fromStep; step <= toStep && step < generations.size(); step++) {
+            Generation gen = generations.get(step);
+            if (gen != null) {
+                stats.put(step, energyStatistics(gen));
+            }
+        }
+        return stats;
     }
 }

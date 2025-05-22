@@ -69,6 +69,13 @@ public class Generation {
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
 
+
+   /** Store a snapshot of each cell's lifePoints for this specific generation */
+   @ElementCollection
+   @MapKeyJoinColumn(name = "cell_id")
+   @Column(name = "energy")
+   private Map<Cell, Integer> energyStates = new HashMap<>();  // added for testing purposes
+
     /**
      * Protected no-argument constructor required by JPA.
      *
@@ -313,7 +320,7 @@ public class Generation {
      */
     public Map<Cell, Integer> getEnergyStates() {
         // TODO: create energy states getter
-        return null;
+        return energyStates;
     }
 
     /**
@@ -349,4 +356,17 @@ public class Generation {
         this.cellAlivenessStates = cellAlivenessStates;
     }
 
+    /*
+     * Snapshots the current lifePoints (energy) of all cells in this generation
+     * This method should be called only after evolving to a new generation to record the energy state
+     */
+    public void snapshotEnergy() {
+        energyStates = new HashMap<>();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell != null) {
+                energyStates.put(cell, cell.getLifePoints());
+            }
+        }
+    }
 }

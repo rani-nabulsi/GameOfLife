@@ -138,8 +138,25 @@ public class ExtendedGameOfLife {
                 game.getEventMapInternal().put(i, event);
         }
 
+        // store previous alive state before evolving
+        Map<Cell, Boolean> prevAlive = new HashMap<>();
+        for (Tile tile : game.getBoard().getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell != null) {
+                prevAlive.put(cell, cell.isAlive());
+            }
+        }
+
         // 4) evolve the game to the next generation
             Generation next = evolve(current);
+
+            for (Tile tile : game.getBoard().getTiles()) {
+                Cell cell = tile.getCell();
+                if (cell != null && Boolean.TRUE.equals(prevAlive.get(cell)) && !cell.isAlive()) {
+                    cell.setLifePoints(cell.getLifePoints() - 1);
+                }
+            }
+            next.snapshotEnergy(); // after all changes
             current = next;
         }
         return game;

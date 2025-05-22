@@ -313,4 +313,38 @@ public class Cell implements Evolvable, Interactable {
         return null;
     }
 
+    /*
+     * overrides equals() and hashCode() to ensure cell objects with same coordinates
+     */
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+
+        Cell otherCell = (Cell) obj;
+        
+        // compare both cells by id (persisted entities)
+        if (this.id != null && otherCell.id != null) {
+            return this.id.equals(otherCell.id);
+        }
+
+        // otherwise compare both cells by coordinates
+        return this.cellCoord != null && this.cellCoord.equals(otherCell.cellCoord);
+    }
+
+    @Override
+    public int hashCode() {
+        if (id != null) {
+            return id.hashCode();
+        } else if (cellCoord != null) {
+            return cellCoord.hashCode();
+        } else {
+            return 0; 
+        }
+    }
+
 }

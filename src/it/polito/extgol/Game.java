@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
@@ -18,6 +19,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import it.polito.extgol.Board;
@@ -77,8 +79,9 @@ public class Game {
     /*
      * Event Schedule persistence
      */
-    @ElementCollection
-    @Enumerated(EnumType.STRING)
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "game_events", joinColumns = @JoinColumn(name = "game_id"))
+    @MapKeyColumn(name = "generation_step")
     @Column(name = "event_type")
     private Map<Integer, EventType> eventSchedule = new HashMap<>();
 

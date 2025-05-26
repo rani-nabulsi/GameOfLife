@@ -309,7 +309,26 @@ public class Generation {
      */
     public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) {
         // TODO: create specialized factory
-        return null;
+        Objects.requireNonNull(game, "Game cannot be null");
+        Objects.requireNonNull(board, "Board cannot be null");
+        Objects.requireNonNull(cellTypesMap, "CellTypesMap cannot be null");
+
+        game.clearGenerations();
+        Generation initialGeneration = new Generation(game, board, 0);
+
+        for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
+            Tile tile = board.getTile(entry.getKey());
+            if (tile == null || tile.getCell() == null) {
+                throw new IllegalStateException("No tile found at coordinate: " + entry.getKey());
+            } else {
+                tile.getCell().setType(entry.getValue());
+                tile.getCell().setAlive(true); // Set the cell as alive
+            }
+        }
+
+        initialGeneration.snapCells();
+        game.addGeneration(initialGeneration, 0);
+        return initialGeneration;
     }
 
     /**

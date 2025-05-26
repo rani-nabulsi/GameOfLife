@@ -244,8 +244,16 @@ public class ExtendedGameOfLife {
      *
      * @return A Map<Integer, EventType> mapping generation steps to associated events.
      */
-    public Map<Integer, EventType> loadEvents() {
-        return null;
+    public Map<Integer, EventType> loadEvents(Long gameId) {
+        GameRepository gameRepo = new GameRepository();
+        EntityManager em = JPAUtil.getEntityManager();
+
+        try {
+            Game game = gameRepo.load(em, gameId);
+            return game.getEventMapInternal();
+        } finally {
+            em.close();
+        }
     }
 
 

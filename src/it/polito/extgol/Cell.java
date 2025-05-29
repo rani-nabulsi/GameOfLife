@@ -115,25 +115,24 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public Boolean evolve(int aliveNeighbors) {
-        // Start by assuming the cell retains its current state
-        Boolean willLive = this.isAlive;
-
-        // Overpopulation: more than 3 neighbors kills a live cell
-        if (aliveNeighbors > 3) {
-            willLive = false;
-        }
-        // Underpopulation: fewer than 2 neighbors kills a live cell
-        else if (aliveNeighbors < 2) {
-            willLive = false;
-        }
-        // Respawn: exactly 3 neighbors brings a dead cell to life
-        else if (!this.isAlive && aliveNeighbors == 3) {
-            willLive = true;
-        }
-        // Otherwise (2 or 3 neighbors on a live cell) nothing changes and willLive
-        // remains true
-
-        return willLive;
+        if (isAlive()) {
+    // death‐by‐under/over‐population
+    if (aliveNeighbors < 2 || aliveNeighbors > 3) {
+      setLifePoints(getLifePoints() - 1);
+      return false;
+    }
+    // survival
+    setLifePoints(getLifePoints() + 1);
+    return true;
+  } else {
+    // birth
+    if (aliveNeighbors == 3) {
+      setLifePoints(getLifePoints() + 1);
+      return true;
+    }
+    // remains dead, no further LP change
+    return false;
+  }
     }
     //bvh
     /**

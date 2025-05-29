@@ -287,7 +287,7 @@ public class Board {
                 }
             }
             if (y < height - 1) {
-                sb.append('\n');
+                sb.append(System.lineSeparator());
             }
         }
         return sb.toString();

@@ -69,6 +69,13 @@ public class Generation {
     @Column(name = "is_alive", nullable = false)
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
 
+
+   /** Store a snapshot of each cell's lifePoints for this specific generation */
+   @ElementCollection
+   @MapKeyJoinColumn(name = "cell_id")
+   @Column(name = "energy")
+   private Map<Cell, Integer> energyStates = new HashMap<>();  // added for testing purposes
+
     /**
      * Protected no-argument constructor required by JPA.
      *
@@ -302,7 +309,26 @@ public class Generation {
      */
     public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) {
         // TODO: create specialized factory
-        return null;
+        Objects.requireNonNull(game, "Game cannot be null");
+        Objects.requireNonNull(board, "Board cannot be null");
+        Objects.requireNonNull(cellTypesMap, "CellTypesMap cannot be null");
+
+        game.clearGenerations();
+        Generation initialGeneration = new Generation(game, board, 0);
+
+        for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
+            Tile tile = board.getTile(entry.getKey());
+            if (tile == null || tile.getCell() == null) {
+                throw new IllegalStateException("No tile found at coordinate: " + entry.getKey());
+            } else {
+                tile.getCell().setType(entry.getValue());
+                tile.getCell().setAlive(true); // Set the cell as alive
+            }
+        }
+
+        initialGeneration.snapCells();
+        game.addGeneration(initialGeneration, 0);
+        return initialGeneration;
     }
 
     /**
@@ -313,7 +339,7 @@ public class Generation {
      */
     public Map<Cell, Integer> getEnergyStates() {
         // TODO: create energy states getter
-        return null;
+        return energyStates;
     }
 
     /**
@@ -349,4 +375,17 @@ public class Generation {
         this.cellAlivenessStates = cellAlivenessStates;
     }
 
+    /*
+     * Snapshots the current lifePoints (energy) of all cells in this generation
+     * This method should be called only after evolving to a new generation to record the energy state
+     */
+    public void snapshotEnergy() {
+        energyStates = new HashMap<>();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell != null) {
+                energyStates.put(cell, cell.getLifePoints());
+            }
+        }
+    }
 }

@@ -112,7 +112,64 @@ public class ExtendedGameOfLife {
      */
     public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
         // TODO: implement for R3
-        return null;
+        Generation current = game.getStart();
+        for (int i = 0; i < steps; i++) {
+            // 1) get the event for this generation
+            EventType event = null;
+            if (eventMap != null && eventMap.containsKey(i)) {
+                event = eventMap.get(i);
+            }
+        
+
+            // 2) apply the event to the start of this generation
+            if (event != null) {
+                for (Tile tile : game.getBoard().getTiles()) {
+                    Cell cell = tile.getCell();
+                    if (cell != null) {
+                        game.unrollEvent(event, cell);
+                    }
+                }
+
+                // 3) store the event in the game's event schedule
+                game.getEventMapInternal().put(i, event);
+            }
+
+            // 4) store prevAlive state before it evolves
+            Map<Cell, Boolean> prevAlive = new HashMap<>();
+            for (Tile tile : game.getBoard().getTiles()) {
+                Cell cell = tile.getCell();
+                if (cell != null) {
+                    prevAlive.put(cell, cell.isAlive());
+                }
+            }
+
+            // 5) evolve the game to next generation
+            Generation next = evolve(current);
+
+            // 6) cell survives -> apply survival bonus +1
+            for (Tile tile : game.getBoard().getTiles()) {
+                Cell cell = tile.getCell();
+                if (cell != null) {
+                    boolean wasAlive = Boolean.TRUE.equals(prevAlive.get(cell));
+                    boolean isAlive = cell.isAlive();
+
+                    if (wasAlive && isAlive) {
+                        cell.setLifePoints(cell.getLifePoints() + 1);
+                    }
+
+                    // 7) cell dies -> apply death penalty -1
+                    if (wasAlive && !isAlive) {
+                        cell.setLifePoints(cell.getLifePoints() - 1);
+                    }
+                }
+            }
+
+            // 8) take a snapshot of the current generation
+            next.snapshotEnergy();
+            current = next;
+        }
+               
+        return game;
     }
 
     /**
@@ -187,8 +244,16 @@ public class ExtendedGameOfLife {
      *
      * @return A Map<Integer, EventType> mapping generation steps to associated events.
      */
-    public Map<Integer, EventType> loadEvents() {
-        return null;
+    public Map<Integer, EventType> loadEvents(Long gameId) {
+        GameRepository gameRepo = new GameRepository();
+        EntityManager em = JPAUtil.getEntityManager();
+
+        try {
+            Game game = gameRepo.load(em, gameId);
+            return game.getEventMapInternal();
+        } finally {
+            em.close();
+        }
     }
 
 

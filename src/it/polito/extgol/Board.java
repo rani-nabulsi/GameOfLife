@@ -1,5 +1,6 @@
 package it.polito.extgol;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IntSummaryStatistics;
@@ -436,4 +437,30 @@ public class Board {
         }
         return stats;
     }
+
+    public Cell getCell(Coord coord) {
+        Tile tile = getTile(coord); // Use the correct method
+        return tile != null ? tile.getCell() : null;
+    }
+
+    /*
+     * returns the neighbors of a given cell
+     */
+    public List<Cell> getNeighbors(Cell cell) {
+    List<Cell> neighbors = new ArrayList<>();
+    Coord coord = cell.getCoordinates(); // Assumes Cell has a getCoord() method
+    int[] dx = {-1, 0, 1};
+    int[] dy = {-1, 0, 1};
+    for (int x : dx) {
+        for (int y : dy) {
+            if (x == 0 && y == 0) continue;
+            Coord neighborCoord = new Coord(coord.getX() + x, coord.getY() + y);
+            Cell neighbor = getCell(neighborCoord);
+            if (neighbor != null) {
+                neighbors.add(neighbor);
+            }
+        }
+    }
+    return neighbors;
+}
 }

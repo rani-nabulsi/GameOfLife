@@ -6,13 +6,16 @@ import java.util.List;
 import java.util.Map;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderColumn;
@@ -68,6 +71,16 @@ public class Game {
     )
     @OrderColumn(name = "generation_index")
     private List<Generation> generations = new ArrayList<>();
+
+
+    /*
+     * Event Schedule persistence
+     */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "game_events", joinColumns = @JoinColumn(name = "game_id"))
+    @MapKeyColumn(name = "generation_step")
+    @Column(name = "event_type")
+    private Map<Integer, EventType> eventSchedule = new HashMap<>();
 
     /**
      * Default constructor for JPA.
@@ -242,6 +255,27 @@ public class Game {
      */
     public void unrollEvent(EventType event, Cell cell) {
         // TODO: implement event application logic
+        switch (event) {
+            case CATACLYSM:
+                cell.setLifePoints(0);
+                break;
+            case FAMINE:
+                cell.setLifePoints(Math.max(0, cell.getLifePoints() - 1));
+                break;
+            case BLOOM:
+                cell.setLifePoints(cell.getLifePoints() + 2);
+                break;
+            case SANCTUARY:
+                // if healer -> +1 lifepoints; if vampire -> naive
+                if (cell.getMood() == CellMood.HEALER) {
+                    cell.setLifePoints(cell.getLifePoints() + 1);
+                } else if (cell.getMood() == CellMood.VAMPIRE) {
+                    cell.setMood(CellMood.NAIVE);
+                }
+                break;
+        default:
+            break;
+        }
     }
 
     /**
@@ -264,6 +298,12 @@ public class Game {
      */
     public void setMoods(CellMood mood, List<Coord> coordinates) {
         // TODO: implement moods assignment for specified coordinates
+        for (Coord coord : coordinates) {
+            Cell cell = board.getCell(coord);
+            if (cell != null) {
+                cell.setMood(mood);
+            }
+        }
     }
 
     /**
@@ -274,7 +314,7 @@ public class Game {
      */
     public Map<Integer, EventType> getEventMapInternal() {
         // TODO: return the actual event schedule map
-        return new HashMap<>();
+        return eventSchedule;  // map persisted with the game
     }
 
     /**
@@ -288,6 +328,38 @@ public class Game {
      */
     public static Map<Integer, EventType> loadEvents(Game game) {
         // TODO: implement repository loading
-        return null; 
+        
+        if (game == null) {
+            throw new IllegalArgumentException("Game not found in repository");
+        }
+        return Map.copyOf(game.getEventMapInternal()); 
+    }
+
+    // TO REMOVE: take another look at this
+    public void applyBloodMoon() {
+        // collect all vampires first to avoid concurrent modifs
+        List<Cell> vampires = new ArrayList<>();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell.isAlive() && cell.getMood() == CellMood.VAMPIRE) {
+                vampires.add(cell);
+            }
+        }
+
+        for (Cell vampire : vampires) {
+            List<Cell>  neighbors = board.getNeighbors(vampire);
+            for (Cell neighbor : neighbors) {
+                if (neighbor.isAlive() && 
+                (neighbor.getMood() == CellMood.NAIVE || neighbor.getMood() == CellMood.HEALER)) {
+                    // vampire gets 1 lifepoint from the neighbor
+                    neighbor.setLifePoints(Math.max(0, neighbor.getLifePoints() - 1));
+                    vampire.setLifePoints(vampire.getLifePoints() + 1);
+
+                    // convert the neighbor to a vampire
+                    neighbor.setMood(CellMood.VAMPIRE);
+                }
+
+            }
+        }
     }
 }

@@ -260,7 +260,7 @@ public class Game {
                 cell.setLifePoints(0);
                 break;
             case FAMINE:
-                cell.setLifePoints(Math.max(0, cell.getLifePoints() - 1));
+                cell.setLifePoints(cell.getLifePoints() - 1);
                 break;
             case BLOOM:
                 cell.setLifePoints(cell.getLifePoints() + 2);

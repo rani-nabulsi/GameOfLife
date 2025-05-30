@@ -105,64 +105,73 @@ public class ExtendedGameOfLife {
      * @return          The same Game instance, now containing the extended generation history.
      */
     public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
-        // TODO: implement for R3
         Generation current = game.getStart();
         for (int i = 0; i < steps; i++) {
-            // 1) get the event for this generation
-            EventType event = null;
-            if (eventMap != null && eventMap.containsKey(i)) {
-                event = eventMap.get(i);
-            }
-        
-
-            // 2) apply the event to the start of this generation
+            Board board = game.getBoard();
+    
+            // 1) Apply event to all cells at the start of the generation
+            EventType event = (eventMap != null) ? eventMap.get(i) : null;
             if (event != null) {
-                for (Tile tile : game.getBoard().getTiles()) {
+                for (Tile tile : board.getTiles()) {
                     Cell cell = tile.getCell();
                     if (cell != null) {
                         game.unrollEvent(event, cell);
                     }
                 }
-
-                // 3) store the event in the game's event schedule
                 game.getEventMapInternal().put(i, event);
             }
-
-            // 4) store prevAlive state before it evolves
+    
+            // 2) Apply tile interaction to alive cells
+            for (Tile tile : board.getTiles()) {
+                Cell cell = tile.getCell();
+                if (cell != null && cell.isAlive()) {
+                    tile.interact(cell);
+                }
+            }
+    
+            // 3) Store previous alive state
             Map<Cell, Boolean> prevAlive = new HashMap<>();
-            for (Tile tile : game.getBoard().getTiles()) {
+            for (Tile tile : board.getTiles()) {
                 Cell cell = tile.getCell();
                 if (cell != null) {
                     prevAlive.put(cell, cell.isAlive());
                 }
             }
-
-            // 5) evolve the game to next generation
-            Generation next = evolve(current);
-
-            // 6) cell survives -> apply survival bonus +1
-            for (Tile tile : game.getBoard().getTiles()) {
+    
+            // 4) Count alive neighbors
+            Map<Tile, Integer> counts = new HashMap<>();
+            for (Tile tile : board.getTiles()) {
+                counts.put(tile, tile.getCell().countAliveNeighbors());
+            }
+    
+            // 5) Evolve each cell (alive/dead transition)
+            for (Map.Entry<Tile, Integer> e : counts.entrySet()) {
+                Cell cell = e.getKey().getCell();
+                boolean nextAlive = cell.evolve(e.getValue());
+                cell.setAlive(nextAlive);
+            }
+    
+            // 6) Apply survival bonus, death penalty, respawn
+            for (Tile tile : board.getTiles()) {
                 Cell cell = tile.getCell();
                 if (cell != null) {
                     boolean wasAlive = Boolean.TRUE.equals(prevAlive.get(cell));
                     boolean isAlive = cell.isAlive();
-
                     if (wasAlive && isAlive) {
-                        cell.setLifePoints(cell.getLifePoints() + 1);
-                    }
-
-                    // 7) cell dies -> apply death penalty -1
-                    if (wasAlive && !isAlive) {
-                        cell.setLifePoints(cell.getLifePoints() - 1);
+                        cell.setLifePoints(cell.getLifePoints() + 1); // survival bonus
+                    } else if (wasAlive && !isAlive) {
+                        cell.setLifePoints(cell.getLifePoints() - 1); // death penalty
+                    } else if (!wasAlive && isAlive) {
+                        cell.setLifePoints(0); // respawn
                     }
                 }
             }
-
-            // 8) take a snapshot of the current generation
+    
+            // 7) Create and snapshot the next generation
+            Generation next = Generation.createNextGeneration(current);
             next.snapshotEnergy();
             current = next;
         }
-               
         return game;
     }
 

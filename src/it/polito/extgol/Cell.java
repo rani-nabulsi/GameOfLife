@@ -118,21 +118,18 @@ public class Cell implements Evolvable, Interactable {
         if (isAlive()) {
     // death‐by‐under/over‐population
     if (aliveNeighbors < 2 || aliveNeighbors > 3) {
-      setLifePoints(getLifePoints() - 1);
       return false;
     }
     // survival
-    setLifePoints(getLifePoints() + 1);
     return true;
   } else {
     // birth
     if (aliveNeighbors == 3) {
-      setLifePoints(getLifePoints() + 1);
       return true;
     }
     // remains dead, no further LP change
     return false;
-  }
+        }
     }
     //bvh
     /**

@@ -2,6 +2,8 @@ package it.polito.extgol;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
@@ -43,33 +45,25 @@ public class ExtendedGameOfLife {
         }
 
         // Step 1: Compute next state for each cell based only on current generation state
-        Map<Cell, Boolean> nextStates = new HashMap<>();
+        /*Map<Cell, Boolean> nextStates = new HashMap<>();
         for (Tile tile : board.getTiles()) {
             Cell c = tile.getCell();
             if (c == null) {
                 throw new IllegalStateException("Missing cell on tile " + tile);
             }
+        */
+        board.step();
+        /*int aliveNeighbors = c.countAliveNeighbors();
+        boolean nextState = c.evolve(aliveNeighbors);
 
-            int aliveNeighbors = c.countAliveNeighbors();
-            boolean nextState = c.evolve(aliveNeighbors);
-
-            nextStates.put(c, nextState);
+        nextStates.put(c, nextState);
         }
+        */
+        
+        
+        return Generation.createNextGeneration(current);
 
-        // Step 2: Instantiate the next Generation based on current
-        Generation nextGen = Generation.createNextGeneration(current);
-
-        // Step 3: Apply all computed states simultaneously to avoid intermediate inconsistencies
-        for (Map.Entry<Cell, Boolean> e : nextStates.entrySet()) {
-            Cell c = e.getKey();
-            c.setAlive(e.getValue());
-            c.addGeneration(nextGen);  // register cell with new generation
-        }
-
-        // Step 4: Persist snapshot of the next generation state
-        nextGen.snapCells();
-
-        return nextGen;
+        
     }
 
     /**
@@ -183,11 +177,9 @@ public class ExtendedGameOfLife {
      * @return A Map from Coord (coordinates) to Cell instances representing all alive cells.
     */
     public Map<Coord, Cell> getAliveCells(Generation generation) {
-        Map<Coord, Cell> alive = new HashMap<>();
-        for (Cell c : generation.getAliveCells()) {
-            alive.put(c.getCoordinates(), c);
-        }
-        return alive;
+        Objects.requireNonNull(generation, "Generation cannot be null");
+        return generation.getAliveCells().stream()
+            .collect(Collectors.toMap(Cell::getCoordinates, c -> c));
     }
 
     /**

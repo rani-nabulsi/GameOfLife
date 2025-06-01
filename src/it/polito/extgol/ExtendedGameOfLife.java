@@ -33,6 +33,7 @@ public class ExtendedGameOfLife {
      * @return A new Generation object reflecting the evolved board state.
      * @throws IllegalStateException If Generation is not properly initialized.
      */
+    // Changed the evolve method & created a step function in Board which is called here
     public Generation evolve(Generation current) {
         Objects.requireNonNull(current, "Current generation cannot be null");
         Board board = current.getBoard();
@@ -44,22 +45,7 @@ public class ExtendedGameOfLife {
                 "Generation must have associated Board and Game!");
         }
 
-        // Step 1: Compute next state for each cell based only on current generation state
-        /*Map<Cell, Boolean> nextStates = new HashMap<>();
-        for (Tile tile : board.getTiles()) {
-            Cell c = tile.getCell();
-            if (c == null) {
-                throw new IllegalStateException("Missing cell on tile " + tile);
-            }
-        */
         board.step();
-        /*int aliveNeighbors = c.countAliveNeighbors();
-        boolean nextState = c.evolve(aliveNeighbors);
-
-        nextStates.put(c, nextState);
-        }
-        */
-        
         
         return Generation.createNextGeneration(current);
 

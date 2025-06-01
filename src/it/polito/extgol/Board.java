@@ -19,7 +19,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.MapKey;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
-import it.polito.extgol.Interactable;
+
 
 /**
  * Entity representing the game board grid in the Extended Game of Life.
@@ -176,6 +176,8 @@ public class Board {
         return adj;
     }
 
+    // Main simulation step method that applies the rules of the Extended Game of Life (then called in ExtendedGameOfLife)
+    // changed in order to fix conflicts
     public void step() {
         // 1. Apply tile modifier to alive cells
         for (Tile t : tiles.values()) {
@@ -466,6 +468,7 @@ public class Board {
 
     /*
      * returns the neighbors of a given cell
+     * called in Game
      */
     public List<Cell> getNeighbors(Cell cell) {
     List<Cell> neighbors = new ArrayList<>();

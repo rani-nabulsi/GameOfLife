@@ -6,8 +6,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.HashSet;
-import java.util.IntSummaryStatistics;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -22,7 +20,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import jakarta.persistence.Transient;
+
 /**
  * Entity representing a generation within a Game of Life simulation.
  * Each generation records the game state of every cell on the board at its
@@ -326,7 +324,7 @@ public class Generation {
      * @throws ExtendedGameOfLifeException if game, board, or cellTypesMap is null
      */
     public static Generation createInitial(Game game, Board board, Map<Coord, CellType> cellTypesMap) {
-        // TODO: create specialized factory
+        
         Objects.requireNonNull(game, "Game cannot be null");
         Objects.requireNonNull(board, "Board cannot be null");
         Objects.requireNonNull(cellTypesMap, "CellTypesMap cannot be null");
@@ -395,6 +393,7 @@ public class Generation {
     /*
      * Snapshots the current lifePoints (energy) of all cells in this generation
      * This method should be called only after evolving to a new generation to record the energy state
+     * NOTE: this is different from snapCells()
      */
     public void snapshotEnergy() {
         energyStates = new HashMap<>();

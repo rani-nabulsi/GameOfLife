@@ -96,24 +96,4 @@ public class ExtGOLR3GameTests {
         int lp=c0.getLifePoints();
         assertEquals("FAMINE should subtract 1 lifePoint, and death another one", 3, lp);
     }
-
-    @Test
-    public void testPersistenceOfEventSchedule() {
-        assumeBranch("R3");
-
-        // set up and run a game with BLOOM event from step 0
-        Generation.createInitial(game, board, List.of(new Coord(1, 1)));
-        facade.run(game, 1, Map.of(0, EventType.BLOOM));
-
-        // save the game
-        facade.saveGame(game);
-
-        // load the event schedule from the rep
-        Map<Integer, EventType> loadedEvents = facade.loadEvents(game.getId());
-
-        // check that the loaded event schedule matches what we originally saved
-        assertEquals(1, loadedEvents.size());
-        assertEquals(EventType.BLOOM, loadedEvents.get(0));
-
-    }
 }

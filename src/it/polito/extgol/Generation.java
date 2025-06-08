@@ -217,14 +217,14 @@ public class Generation {
         return Map.copyOf(cellAlivenessStates);
     }
 
-    private Map<Cell, Integer> snapEnergy() {
+    /*private Map<Cell, Integer> snapEnergy() {
         energyStates.clear();
         for (Tile tile : board.getTiles()) {
             Cell cell = tile.getCell();
             energyStates.put(cell, cell.getLifePoints());
         }
         return Map.copyOf(energyStates);
-    }
+    }*/
 
     /**
      * Retrieves all cells that are marked as alive in this generation’s snapshot.
@@ -395,7 +395,17 @@ public class Generation {
      * This method should be called only after evolving to a new generation to record the energy state
      * NOTE: this is different from snapCells()
      */
-    public void snapshotEnergy() {
+    /*public void snapshotEnergy() {
+        energyStates = new HashMap<>();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell != null) {
+                energyStates.put(cell, cell.getLifePoints());
+            }
+        }
+    }*/
+
+    public void snapEnergy() {
         energyStates = new HashMap<>();
         for (Tile tile : board.getTiles()) {
             Cell cell = tile.getCell();

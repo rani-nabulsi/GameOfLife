@@ -2,7 +2,6 @@ package it.polito.extgol;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
@@ -98,10 +97,14 @@ public class ExtendedGameOfLife {
             // 1) Apply event to all cells at the start of the generation
             EventType event = (eventMap != null) ? eventMap.get(i) : null;
             if (event != null) {
-                for (Tile tile : board.getTiles()) {
-                    Cell cell = tile.getCell();
-                    if (cell != null) {
-                        game.unrollEvent(event, cell);
+                if (event == EventType.BLOOD_MOON) {
+                    game.applyBloodMoon();
+                } else {
+                    for (Tile tile : board.getTiles()) {
+                        Cell cell = tile.getCell();
+                        if (cell != null) {
+                            game.unrollEvent(event, cell);
+                        }
                     }
                 }
                 game.getEventMapInternal().put(i, event);
@@ -155,7 +158,7 @@ public class ExtendedGameOfLife {
     
             // 7) Create and snapshot the next generation
             Generation next = Generation.createNextGeneration(current);
-            next.snapshotEnergy();
+            next.snapEnergy();
             current = next;
         }
         return game;

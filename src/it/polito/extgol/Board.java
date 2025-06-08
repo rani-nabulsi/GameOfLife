@@ -363,9 +363,9 @@ public class Board {
                 int energyCompare = Integer.compare(gen.getEnergyStates().get(c1), gen.getEnergyStates().get(c2));
                 if (energyCompare != 0) return energyCompare;
                 // If energy is equal, compare by coordinates (top-left first)
-                int yCompare = Integer.compare(c1.getY(), c2.getY());
-                if (yCompare != 0) return yCompare;
-                return Integer.compare(c1.getX(), c2.getX());
+                int xCompare = Integer.compare(c2.getX(), c1.getX());
+                 if (xCompare != 0) return xCompare;
+                return Integer.compare(c2.getY(), c1.getY());
             })
             .orElse(null);
     }

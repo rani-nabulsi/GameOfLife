@@ -362,10 +362,11 @@ public class Board {
             .max((c1, c2) -> {
                 int energyCompare = Integer.compare(gen.getEnergyStates().get(c1), gen.getEnergyStates().get(c2));
                 if (energyCompare != 0) return energyCompare;
-                // If energy is equal, compare by coordinates (top-left first)
-                int xCompare = Integer.compare(c2.getX(), c1.getX());
-                 if (xCompare != 0) return xCompare;
-                return Integer.compare(c2.getY(), c1.getY());
+
+                // If energy is equal (tied), compare by coordinates (closer to top)
+                int yCompare = Integer.compare(c2.getCoordinates().getY(), c1.getCoordinates().getY());
+                 if (yCompare != 0) return yCompare;
+                return Integer.compare(c2.getCoordinates().getX(), c1.getCoordinates().getX());
             })
             .orElse(null);
     }

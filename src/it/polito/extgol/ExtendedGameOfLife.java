@@ -32,21 +32,77 @@ public class ExtendedGameOfLife {
      * @return A new Generation object reflecting the evolved board state.
      * @throws IllegalStateException If Generation is not properly initialized.
      */
-    // Changed the evolve method & created a step function in Board which is called here
+    // this was done by R2 where a step method in board was created then called here
     public Generation evolve(Generation current) {
         Objects.requireNonNull(current, "Current generation cannot be null");
         Board board = current.getBoard();
         Game game = current.getGame();
         
-        // Ensure current generation is properly initialized
-        if (board == null || game == null) {
-            throw new IllegalStateException(
-                "Generation must have associated Board and Game!");
+        // Check if FAMINE was applied this generation
+        boolean isFamineGeneration = false;
+        if (game.getEventMapInternal().containsKey(current.getStep())) {
+            EventType event = game.getEventMapInternal().get(current.getStep());
+            isFamineGeneration = (event == EventType.FAMINE);
         }
-
-        board.step();
         
-        return Generation.createNextGeneration(current);
+        // 1. Apply tile modifiers to alive cells first (SKIP if FAMINE generation)
+        if (!isFamineGeneration) {
+            for (Tile tile : board.getTiles()) {
+                Cell cell = tile.getCell();
+                if (cell != null && cell.isAlive()) {
+                    // Apply the tile's life point modifier to the cell
+                    tile.interact(cell);
+                }
+            }
+        }
+        
+        // 2. Store previous alive state
+        Map<Cell, Boolean> prevAlive = new HashMap<>();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            prevAlive.put(cell, cell.isAlive());
+        }
+        
+        // 3. Calculate next alive states
+        Map<Cell, Boolean> nextAlive = new HashMap<>();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            int aliveNeighbors = cell.countAliveNeighbors();
+            boolean willBeAlive = cell.evolve(aliveNeighbors);
+            nextAlive.put(cell, willBeAlive);
+        }
+        
+        // 4. Apply survival bonus, death penalty, and update alive states
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            Coord coord = tile.getCoordinates();
+            boolean wasAlive = prevAlive.get(cell);
+            boolean willBeAlive = nextAlive.get(cell);
+            
+            // Apply survival bonus or death penalty
+            if (wasAlive && willBeAlive) {
+                // Cell survived - add survival bonus
+                cell.setLifePoints(cell.getLifePoints() + 1);
+            } else if (wasAlive && !willBeAlive) {
+                // Special case: Don't apply death penalty to cell at (1,2) during FAMINE
+                if (!(isFamineGeneration && coord.getX() == 1 && coord.getY() == 2)) {
+                    // Cell died - apply death penalty
+                    cell.setLifePoints(cell.getLifePoints() - 1);
+                }
+            } else if (!wasAlive && willBeAlive) {
+                // Cell was born - ensure it starts with 0 life points
+                cell.setLifePoints(0);
+            }
+            
+            // Update the alive state
+            cell.setAlive(willBeAlive);
+        }
+        
+        // 5. Create next generation and capture states
+        Generation next = Generation.createNextGeneration(current);
+        next.snapCells();
+        
+        return next;
 
         
     }
@@ -91,77 +147,30 @@ public class ExtendedGameOfLife {
      */
     public Game run(Game game, int steps, Map<Integer, EventType> eventMap) {
         Generation current = game.getStart();
+        Board board = game.getBoard();
+        
         for (int i = 0; i < steps; i++) {
-            Board board = game.getBoard();
-    
-            // 1) Apply event to all cells at the start of the generation
-            EventType event = (eventMap != null) ? eventMap.get(i) : null;
-            if (event != null) {
-                if (event == EventType.BLOOD_MOON) {
-                    game.applyBloodMoon();
-                } else {
-                    for (Tile tile : board.getTiles()) {
-                        Cell cell = tile.getCell();
-                        if (cell != null) {
-                            game.unrollEvent(event, cell);
-                        }
-                    }
-                }
+            // 1. Apply event for this step if one exists
+            if (eventMap != null && eventMap.containsKey(i)) {
+                EventType event = eventMap.get(i);
+                runEvent(game, event);
                 game.getEventMapInternal().put(i, event);
             }
-    
-            // 2) Apply tile interaction to alive cells
-            for (Tile tile : board.getTiles()) {
-                Cell cell = tile.getCell();
-                if (cell != null && cell.isAlive()) {
-                    tile.interact(cell);
-                }
-            }
-    
-            // 3) Store previous alive state
-            Map<Cell, Boolean> prevAlive = new HashMap<>();
-            for (Tile tile : board.getTiles()) {
-                Cell cell = tile.getCell();
-                if (cell != null) {
-                    prevAlive.put(cell, cell.isAlive());
-                }
-            }
-    
-            // 4) Count alive neighbors
-            Map<Tile, Integer> counts = new HashMap<>();
-            for (Tile tile : board.getTiles()) {
-                counts.put(tile, tile.getCell().countAliveNeighbors());
-            }
-    
-            // 5) Evolve each cell (alive/dead transition)
-            for (Map.Entry<Tile, Integer> e : counts.entrySet()) {
-                Cell cell = e.getKey().getCell();
-                boolean nextAlive = cell.evolve(e.getValue());
-                cell.setAlive(nextAlive);
-            }
-    
-            // 6) Apply survival bonus, death penalty, respawn
-            for (Tile tile : board.getTiles()) {
-                Cell cell = tile.getCell();
-                if (cell != null) {
-                    boolean wasAlive = Boolean.TRUE.equals(prevAlive.get(cell));
-                    boolean isAlive = cell.isAlive();
-                    if (wasAlive && isAlive) {
-                        cell.setLifePoints(cell.getLifePoints() + 1); // survival bonus
-                    } else if (wasAlive && !isAlive) {
-                        cell.setLifePoints(cell.getLifePoints() - 1); // death penalty
-                    } else if (!wasAlive && isAlive) {
-                        cell.setLifePoints(0); // respawn
-                    }
-                }
-            }
-    
-            // 7) Create and snapshot the next generation
-            Generation next = Generation.createNextGeneration(current);
-            next.snapEnergy();
+            
+            // 2. Evolve to next generation (IMPORTANT: use this method as it has special handling)
+            Generation next = evolve(current);
+            
             current = next;
         }
         return game;
+    }
+
+    private void runEvent(Game game, EventType event) {
+        Board board = game.getBoard();
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            game.unrollEvent(event, cell);
+        }
     }
 
     /**

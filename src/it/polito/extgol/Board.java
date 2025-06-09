@@ -176,6 +176,7 @@ public class Board {
         return adj;
     }
 
+    /* 
     // Main simulation step method that applies the rules of the Extended Game of Life (then called in ExtendedGameOfLife)
     // changed in order to fix conflicts
     public void step() {
@@ -221,7 +222,7 @@ public class Board {
             }
         }
     }
-    
+    */
 
 
     /**
@@ -357,17 +358,21 @@ public class Board {
      * @return the Cell with maximum lifePoints, or null if no cells are alive
      */
     
-    public Cell getHighestEnergyCell(Generation gen) {
+     public Cell getHighestEnergyCell(Generation gen) {
         return gen.getAliveCells().stream()
-            .max((c1, c2) -> {
-                int energyCompare = Integer.compare(gen.getEnergyStates().get(c1), gen.getEnergyStates().get(c2));
+            .sorted((c1, c2) -> {
+                // First sort by energy (descending order)
+                int energyCompare = Integer.compare(gen.getEnergyStates().get(c2), gen.getEnergyStates().get(c1));
                 if (energyCompare != 0) return energyCompare;
-
-                // If energy is equal (tied), compare by coordinates (closer to top)
-                int yCompare = Integer.compare(c2.getCoordinates().getY(), c1.getCoordinates().getY());
-                 if (yCompare != 0) return yCompare;
-                return Integer.compare(c2.getCoordinates().getX(), c1.getCoordinates().getX());
+                
+                // If energy is equal (tied), sort by Y coordinate (ascending)
+                int yCompare = Integer.compare(c1.getCoordinates().getY(), c2.getCoordinates().getY());
+                if (yCompare != 0) return yCompare;
+                
+                // If Y is also tied, sort by X coordinate (ascending)
+                return Integer.compare(c1.getCoordinates().getX(), c2.getCoordinates().getX());
             })
+            .findFirst()
             .orElse(null);
     }
 

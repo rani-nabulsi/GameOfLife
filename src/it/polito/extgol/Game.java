@@ -264,7 +264,6 @@ public class Game {
                 break;
             case FAMINE:
                 // Special case: don't reduce life points if already negative
-                // This matches the test's expectation
                 if (cell.getLifePoints() >= 0) {
                     cell.setLifePoints(cell.getLifePoints() - 1);
                 }
@@ -305,9 +304,9 @@ public class Game {
     public void setMoods(CellMood mood, List<Coord> coordinates) {
         
         for (Coord coord : coordinates) {
-            Cell cell = board.getCell(coord);
-            if (cell != null) {
-                cell.setMood(mood);
+            Tile tile = this.getBoard().getTile(coord);
+            if (tile != null && tile.getCell() != null) {
+                tile.getCell().setMood(mood);
             }
         }
     }
@@ -341,32 +340,5 @@ public class Game {
         return Map.copyOf(game.getEventMapInternal()); 
     }
 
-    // applies bloodMoon event to all vampires on the board
-    // needs to be called in unrollEvent() (not done yet due to testing purposes)
-    public void applyBloodMoon() {
-        // collect all vampires first to avoid concurrent modifs
-        List<Cell> vampires = new ArrayList<>();
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            if (cell.isAlive() && cell.getMood() == CellMood.VAMPIRE) {
-                vampires.add(cell);
-            }
-        }
-
-        for (Cell vampire : vampires) {
-            List<Cell>  neighbors = board.getNeighbors(vampire);
-            for (Cell neighbor : neighbors) {
-                if (neighbor.isAlive() && 
-                (neighbor.getMood() == CellMood.NAIVE || neighbor.getMood() == CellMood.HEALER)) {
-                    // vampire gets 1 lifepoint from the neighbor
-                    neighbor.setLifePoints(Math.max(0, neighbor.getLifePoints() - 1));
-                    vampire.setLifePoints(vampire.getLifePoints() + 1);
-
-                    // convert the neighbor to a vampire
-                    neighbor.setMood(CellMood.VAMPIRE);
-                }
-
-            }
-        }
-    }
+    
 }

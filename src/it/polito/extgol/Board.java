@@ -176,53 +176,7 @@ public class Board {
         return adj;
     }
 
-    /* 
-    // Main simulation step method that applies the rules of the Extended Game of Life (then called in ExtendedGameOfLife)
-    // changed in order to fix conflicts
-    public void step() {
-        // 1. Apply tile modifier to alive cells
-        for (Tile t : tiles.values()) {
-            Cell c = t.getCell();
-            if (c.isAlive()) {
-                c.setLifePoints(c.getLifePoints() + t.getLifePointModifier());
-            }
-        }
     
-        // 2. Store previous alive state
-        Map<Cell, Boolean> prevAlive = new HashMap<>();
-        for (Tile t : tiles.values()) {
-            Cell c = t.getCell();
-            prevAlive.put(c, c.isAlive());
-        }
-    
-        // 3. Count alive neighbors
-        Map<Tile, Integer> counts = new HashMap<>();
-        for (Tile t : tiles.values()) {
-            counts.put(t, t.getCell().countAliveNeighbors());
-        }
-    
-        // 4. Evolve each cell (alive/dead transition)
-        for (Map.Entry<Tile, Integer> e : counts.entrySet()) {
-            Cell c = e.getKey().getCell();
-            boolean nextAlive = c.evolve(e.getValue());
-            c.setAlive(nextAlive);
-        }
-    
-        // 5. Apply survival bonus, death penalty, respawn
-        for (Tile t : tiles.values()) {
-            Cell c = t.getCell();
-            boolean wasAlive = prevAlive.get(c);
-            boolean isAlive = c.isAlive();
-            if (wasAlive && isAlive) {
-                c.setLifePoints(c.getLifePoints() + 1); // survival bonus
-            } else if (wasAlive && !isAlive) {
-                c.setLifePoints(c.getLifePoints() - 1); // death penalty
-            } else if (!wasAlive && isAlive) {
-                c.setLifePoints(0); // respawn
-            }
-        }
-    }
-    */
 
 
     /**

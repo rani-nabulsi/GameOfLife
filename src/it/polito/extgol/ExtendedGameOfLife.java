@@ -165,11 +165,20 @@ public class ExtendedGameOfLife {
         return game;
     }
 
-    private void runEvent(Game game, EventType event) {
-        Board board = game.getBoard();
-        for (Tile tile : board.getTiles()) {
+    public void runEvent(Game game, EventType event) {
+        // check for event on tiles
+        for (Tile tile : game.getBoard().getTiles()) {
             Cell cell = tile.getCell();
             game.unrollEvent(event, cell);
+
+            if (event == EventType.BLOOD_MOON && cell.getMood() == CellMood.VAMPIRE) {
+                for (Tile neighbor : tile.getNeighbors()) {
+                    Cell neighborCell = neighbor.getCell();
+                    if (neighborCell != null && neighborCell.getMood() == CellMood.HEALER) {
+                        neighborCell.setMood(CellMood.VAMPIRE);
+                    }
+                }
+            }
         }
     }
 

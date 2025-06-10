@@ -368,11 +368,12 @@ public class Generation {
 
         for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
             Tile tile = board.getTile(entry.getKey());
-            if (tile == null || tile.getCell() == null) {
+            if (tile == null) {
                 throw new IllegalStateException("No tile found at coordinate: " + entry.getKey());
             } else {
-                tile.getCell().setType(entry.getValue());
-                tile.getCell().setAlive(true); // Set the cell as alive
+                // Create an actual specialized cell instance
+                tile.createSpecializedCell(entry.getValue());
+                tile.getCell().setAlive(true);
             }
         }
 

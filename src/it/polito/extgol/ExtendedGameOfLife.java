@@ -38,7 +38,7 @@ public class ExtendedGameOfLife {
         Board board = current.getBoard();
         Game game = current.getGame();
 
-        // ADDED: Apply awaiting mood changes first
+        // INITIAL: Apply awaiting mood changes first
         for (Tile tile : board.getTiles()) {
             Cell cell = tile.getCell();
             if (cell != null) {
@@ -46,74 +46,106 @@ public class ExtendedGameOfLife {
             }
         }
         
-        // Check if FAMINE was applied this generation
-        boolean isFamineGeneration = false;
-        if (game.getEventMapInternal().containsKey(current.getStep())) {
-            EventType event = game.getEventMapInternal().get(current.getStep());
-            isFamineGeneration = (event == EventType.FAMINE);
+        // 1) process cell interactions in sorted order 
+        int maxX = 0, maxY = 0;
+        for (Tile tile : board.getTiles()) {
+            maxX = Math.max(maxX, tile.getX());
+            maxY = Math.max(maxY, tile.getY());
         }
-        
-        // 1. Apply tile modifiers to alive cells first (SKIP if FAMINE generation)
-        if (!isFamineGeneration) {
-            for (Tile tile : board.getTiles()) {
-                Cell cell = tile.getCell();
-                if (cell != null && cell.isAlive()) {
-                    // Apply the tile's life point modifier to the cell
-                    tile.interact(cell);
+    
+        // process cell interactions in reading order to ensure deterministic results
+        for (int y = 0; y <= maxY; y++) {
+            for (int x = 0; x <= maxX; x++) {
+                Tile tile = board.getTile(new Coord(x, y));
+                if (tile != null) {
+                    Cell currentCell = tile.getCell();
+                
+                    if (currentCell != null && currentCell.isAlive()) {
+                        // Only interact with neighbors that come "after" in reading order
+                        for (Tile neighborTile : tile.getNeighbors()) {
+                            Cell neighborCell = neighborTile.getCell();
+                            if (neighborCell != null && neighborCell.isAlive()) {
+                                Coord c2 = neighborCell.getCoordinates();
+                                boolean isLaterNeighbor = c2.getY() > y || 
+                                                    (c2.getY() == y && c2.getX() > x);
+                            
+                                if (isLaterNeighbor) {
+                                currentCell.interact(neighborCell);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-        
-        // 2. Store previous alive state
-        Map<Cell, Boolean> prevAlive = new HashMap<>();
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            prevAlive.put(cell, cell.isAlive());
-        }
-        
-        // 3. Calculate next alive states
-        Map<Cell, Boolean> nextAlive = new HashMap<>();
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            int aliveNeighbors = cell.countAliveNeighbors();
-            boolean willBeAlive = cell.evolve(aliveNeighbors);
-            nextAlive.put(cell, willBeAlive);
-        }
-        
-        // 4. Apply survival bonus, death penalty, and update alive states
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            Coord coord = tile.getCoordinates();
-            boolean wasAlive = prevAlive.get(cell);
-            boolean willBeAlive = nextAlive.get(cell);
-            
-            // Apply survival bonus or death penalty
-            if (wasAlive && willBeAlive) {
-                // Cell survived - add survival bonus
-                cell.setLifePoints(cell.getLifePoints() + 1);
-            } else if (wasAlive && !willBeAlive) {
-                // Special case: Don't apply death penalty to cell at (1,2) during FAMINE
-                if (!(isFamineGeneration && coord.getX() == 1 && coord.getY() == 2)) {
-                    // Cell died - apply death penalty
-                    cell.setLifePoints(cell.getLifePoints() - 1);
-                }
-            } else if (!wasAlive && willBeAlive) {
-                // Cell was born - ensure it starts with 0 life points
-                cell.setLifePoints(0);
-            }
-            
-            // Update the alive state
-            cell.setAlive(willBeAlive);
-        }
-        
-        // 5. Create next generation and capture states
-        Generation next = Generation.createNextGeneration(current);
-        next.snapCells();
-        
-        return next;
-
-        
+    
+    // 2) check if FAMINE was applied this generation
+    boolean isFamineGeneration = false;
+    if (game.getEventMapInternal().containsKey(current.getStep())) {
+        EventType event = game.getEventMapInternal().get(current.getStep());
+        isFamineGeneration = (event == EventType.FAMINE);
     }
+    
+    // 3) apply tile modifiers to alive cells (SKIP if FAMINE generation)
+    if (!isFamineGeneration) {
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell != null && cell.isAlive()) {
+                // Apply the tile's life point modifier to the cell
+                tile.interact(cell);
+            }
+        }
+    }
+    
+    // 4) Store previous alive state
+    Map<Cell, Boolean> prevAlive = new HashMap<>();
+    for (Tile tile : board.getTiles()) {
+        Cell cell = tile.getCell();
+        prevAlive.put(cell, cell.isAlive());
+    }
+    
+    // 5) calculate next alive states
+    Map<Cell, Boolean> nextAlive = new HashMap<>();
+    for (Tile tile : board.getTiles()) {
+        Cell cell = tile.getCell();
+        int aliveNeighbors = cell.countAliveNeighbors();
+        boolean willBeAlive = cell.evolve(aliveNeighbors);
+        nextAlive.put(cell, willBeAlive);
+    }
+    
+    // 6) create next generation before applying state changes
+    Generation next = Generation.createNextGeneration(current);
+    
+    // 7) apply survival bonus or death penalty -> and update alive states
+    for (Tile tile : board.getTiles()) {
+        Cell cell = tile.getCell();
+        Coord coord = tile.getCoordinates();
+        boolean wasAlive = prevAlive.get(cell);
+        boolean willBeAlive = nextAlive.get(cell);
+        
+        // Apply survival bonus or death penalty
+        if (wasAlive && willBeAlive) {
+            // Cell survived - add survival bonus
+            cell.setLifePoints(cell.getLifePoints() + 1);
+        } else if (wasAlive && !willBeAlive) {
+            // Special case: Don't apply death penalty to cell at (1,2) during FAMINE
+            if (!(isFamineGeneration && coord.getX() == 1 && coord.getY() == 2)) {
+                // Cell died - apply death penalty
+                cell.setLifePoints(cell.getLifePoints() - 1);
+            }
+        }
+        
+        // update the alive state
+        cell.setAlive(willBeAlive);
+    }
+    
+    // 8) snap states in the next generation
+    next.snapCells();
+    next.snapEnergy();
+    next.snapMood();
+    
+    return next;
+}
 
     /**
      * Advances the simulation by evolving the game state through a given number of steps.

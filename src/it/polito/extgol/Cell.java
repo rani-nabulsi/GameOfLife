@@ -70,6 +70,13 @@ public class Cell implements Evolvable, Interactable {
     @OneToOne(mappedBy = "cell", fetch = FetchType.LAZY)
     protected Tile tile;
 
+    @Column(name = "mood", nullable = false)
+    protected CellMood mood = CellMood.NAIVE;
+
+
+    @Column(name = "pending_mood", nullable = true)
+    protected CellMood awaitingMood = null;  // for future generations
+
     /** Default constructor for JPA compliance. */
     public Cell() {
     }
@@ -141,6 +148,7 @@ public class Cell implements Evolvable, Interactable {
         // if cell dies, keep its lifePoints as is (should already be set by FAMINE if needed)
         return willLive;
     }
+
     //bvh
     /**
      * Retrieves all tiles adjacent to this cell's tile.
@@ -287,6 +295,38 @@ public class Cell implements Evolvable, Interactable {
     @Override
     public void interact(Cell otherCell) {
         // TODO Auto-generated method stub
+        if (!this.isAlive() || !otherCell.isAlive()) {
+            return;
+        }
+    
+        CellMood thisMood = this.getMood(); // get the mood of this cell
+        CellMood otherMood = otherCell.getMood(); // get the mood of the neighboring cell
+    
+        // handle interactions based on the moods of both cells
+        if (thisMood == CellMood.HEALER && otherMood == CellMood.NAIVE && this.lifepoints >= 0) {
+            otherCell.lifepoints += 1;
+        }
+        else if (thisMood == CellMood.NAIVE && otherMood == CellMood.HEALER && this.lifepoints >= 0) {
+            this.lifepoints += 1;
+        }
+        else if (thisMood == CellMood.HEALER && otherMood == CellMood.VAMPIRE && this.lifepoints >= 0) {
+            this.lifepoints -= 1;
+            otherCell.lifepoints += 1;
+        }
+        else if (thisMood == CellMood.VAMPIRE && otherMood == CellMood.HEALER && otherCell.lifepoints >= 0) {
+            otherCell.lifepoints -= 1;
+            this.lifepoints += 1;
+        }
+        else if (thisMood == CellMood.VAMPIRE && otherMood == CellMood.NAIVE && otherCell.lifepoints >= 0) {
+            this.lifepoints += 1;
+            otherCell.lifepoints -= 1;
+            otherCell.awaitingMood = CellMood.VAMPIRE;
+        }
+        else if (thisMood == CellMood.NAIVE && otherMood == CellMood.VAMPIRE && this.lifepoints >= 0) {
+            otherCell.lifepoints += 1;
+            this.lifepoints -= 1;
+            this.awaitingMood = CellMood.VAMPIRE;
+        }
     }
 
     /**
@@ -311,6 +351,7 @@ public class Cell implements Evolvable, Interactable {
      */
     public void setMood(CellMood mood) {
         // TODO Auto-generated method stub
+        this.mood = mood;
     }
 
     /**
@@ -320,7 +361,7 @@ public class Cell implements Evolvable, Interactable {
      */
     public CellMood getMood() {
         // TODO Auto-generated method stub
-        return null;
+        return this.mood;
     }
 
     /*
@@ -357,4 +398,32 @@ public class Cell implements Evolvable, Interactable {
         }
     }
 
+    /**
+    * ADDED: Gets any awaiting mood change scheduled for the next generation.
+    *
+    * @return the awaiting CellMood, or null if no change is scheduled
+    */
+    public CellMood getAwaitingMood() {
+        return awaitingMood;
+    }
+
+    /**
+    * ADDED: Sets an awaiting mood change for the next generation.
+    *
+    * @param mood the CellMood to set as awaiting, or null to clear
+    */
+    public void setAwaitingMood(CellMood mood) {
+        this.awaitingMood = mood;
+    }
+
+
+    /**
+    * ADDED: Applies any awaiting mood change and clears the awaiting state.
+    */
+    public void applyAwaitingMood() {
+        if (awaitingMood != null) {
+            this.mood = awaitingMood;
+            this.awaitingMood = null;
+        }
+    }
 }

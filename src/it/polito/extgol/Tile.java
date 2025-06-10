@@ -17,7 +17,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Transient;
-import it.polito.extgol.Interactable;
 /**
  * Entity representing a single square on the Game of Life board.
  * Holds coordinate position, occupying Cell, and link back to its Board.
@@ -210,5 +209,42 @@ public class Tile implements Interactable {
         if (c != null && c.isAlive()) {
             c.setLifePoints(c.getLifePoints() + this.getLifePointModifier());
         }
-}
+    }
+
+    public void createSpecializedCell(CellType type) {
+        boolean wasAlive = false;
+        int lifePoints = 0;
+        CellMood mood = CellMood.NAIVE;
+        
+        // save the state if there's an existing cell
+        if (this.cell != null) {
+            wasAlive = this.cell.isAlive();
+            lifePoints = this.cell.getLifePoints();
+            mood = this.cell.getMood();
+        }
+    
+        // appropriate cell type with full moods
+        Cell newCell;
+        switch (type) {
+            case LONER:
+                newCell = new LonerCell(this.tileCoord, this, this.board, this.game);
+                break;
+            case SOCIAL:
+                newCell = new SocialCell(this.tileCoord, this, this.board, this.game);
+                break;
+            case HIGHLANDER:
+                newCell = new HighlanderCell(this.tileCoord, this, this.board, this.game);
+                break;
+            default:
+                newCell = new Cell(this.tileCoord, this, this.board, this.game);
+        }
+    
+        // Set the additional state
+        newCell.setType(type);
+        newCell.setAlive(wasAlive);
+        newCell.setLifePoints(lifePoints);
+        newCell.setMood(mood);
+    
+        this.cell = newCell;  // Assign the new cell to this tile
+    }
 }

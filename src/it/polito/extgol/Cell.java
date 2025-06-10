@@ -122,7 +122,7 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public Boolean evolve(int aliveNeighbors) {
-        // if cell is alive but has lifePoints < 0, it stays dead
+    // if cell is alive but has lifePoints < 0, it stays dead
         if (this.isAlive && this.getLifePoints() < 0) {
             return false;
         }
@@ -140,12 +140,12 @@ public class Cell implements Evolvable, Interactable {
             }
         }
 
-        // if cell is reborn, reset lifePoints to 0 (do NOT give +2 for BLOOM)
+        // IMPORTANT: Don't modify life points here - this is handled differently for R1 vs R2/R3
+        // reset life points for reborn cells, as this is consistently needed across all requirements
         if (!this.isAlive && willLive) {
             this.setLifePoints(0);
         }
 
-        // if cell dies, keep its lifePoints as is (should already be set by FAMINE if needed)
         return willLive;
     }
 

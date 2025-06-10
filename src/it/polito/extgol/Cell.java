@@ -172,9 +172,11 @@ public class Cell implements Evolvable, Interactable {
      */
     public int countAliveNeighbors() {
         int count = 0;
-        for (Tile t : tile.getNeighbors()) {
-            if (t.getCell() != null && t.getCell().isAlive())
+        for (Tile neighborTile : this.tile.getNeighbors()) {
+            Cell neighborCell = neighborTile.getCell();
+            if (neighborCell != null && neighborCell.isAlive()) {
                 count++;
+            }
         }
         return count;
     }

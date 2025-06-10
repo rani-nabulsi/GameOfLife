@@ -37,6 +37,14 @@ public class ExtendedGameOfLife {
         Objects.requireNonNull(current, "Current generation cannot be null");
         Board board = current.getBoard();
         Game game = current.getGame();
+
+        // ADDED: Apply awaiting mood changes first
+        for (Tile tile : board.getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell != null) {
+                cell.applyAwaitingMood();
+            }
+        }
         
         // Check if FAMINE was applied this generation
         boolean isFamineGeneration = false;

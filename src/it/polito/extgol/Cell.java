@@ -115,21 +115,31 @@ public class Cell implements Evolvable, Interactable {
      */
     @Override
     public Boolean evolve(int aliveNeighbors) {
-        if (isAlive()) {
-    // death‐by‐under/over‐population
-    if (aliveNeighbors < 2 || aliveNeighbors > 3) {
-      return false;
-    }
-    // survival
-    return true;
-  } else {
-    // birth
-    if (aliveNeighbors == 3) {
-      return true;
-    }
-    // remains dead, no further LP change
-    return false;
+        // if cell is alive but has lifePoints < 0, it stays dead
+        if (this.isAlive && this.getLifePoints() < 0) {
+            return false;
         }
+
+        boolean willLive = this.isAlive;
+
+        // basic rules of GOL
+        if (this.isAlive) {
+            if (aliveNeighbors < 2 || aliveNeighbors > 3) {
+                willLive = false;
+            }
+        } else {
+            if (aliveNeighbors == 3) {
+                willLive = true;
+            }
+        }
+
+        // if cell is reborn, reset lifePoints to 0 (do NOT give +2 for BLOOM)
+        if (!this.isAlive && willLive) {
+            this.setLifePoints(0);
+        }
+
+        // if cell dies, keep its lifePoints as is (should already be set by FAMINE if needed)
+        return willLive;
     }
     //bvh
     /**

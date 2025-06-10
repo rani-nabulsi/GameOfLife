@@ -176,51 +176,6 @@ public class Board {
         return adj;
     }
 
-    // Main simulation step method that applies the rules of the Extended Game of Life (then called in ExtendedGameOfLife)
-    // changed in order to fix conflicts
-    public void step() {
-        // 1. Apply tile modifier to alive cells
-        for (Tile t : tiles.values()) {
-            Cell c = t.getCell();
-            if (c.isAlive()) {
-                c.setLifePoints(c.getLifePoints() + t.getLifePointModifier());
-            }
-        }
-    
-        // 2. Store previous alive state
-        Map<Cell, Boolean> prevAlive = new HashMap<>();
-        for (Tile t : tiles.values()) {
-            Cell c = t.getCell();
-            prevAlive.put(c, c.isAlive());
-        }
-    
-        // 3. Count alive neighbors
-        Map<Tile, Integer> counts = new HashMap<>();
-        for (Tile t : tiles.values()) {
-            counts.put(t, t.getCell().countAliveNeighbors());
-        }
-    
-        // 4. Evolve each cell (alive/dead transition)
-        for (Map.Entry<Tile, Integer> e : counts.entrySet()) {
-            Cell c = e.getKey().getCell();
-            boolean nextAlive = c.evolve(e.getValue());
-            c.setAlive(nextAlive);
-        }
-    
-        // 5. Apply survival bonus, death penalty, respawn
-        for (Tile t : tiles.values()) {
-            Cell c = t.getCell();
-            boolean wasAlive = prevAlive.get(c);
-            boolean isAlive = c.isAlive();
-            if (wasAlive && isAlive) {
-                c.setLifePoints(c.getLifePoints() + 1); // survival bonus
-            } else if (wasAlive && !isAlive) {
-                c.setLifePoints(c.getLifePoints() - 1); // death penalty
-            } else if (!wasAlive && isAlive) {
-                c.setLifePoints(0); // respawn
-            }
-        }
-    }
     
 
 
@@ -357,16 +312,21 @@ public class Board {
      * @return the Cell with maximum lifePoints, or null if no cells are alive
      */
     
-    public Cell getHighestEnergyCell(Generation gen) {
+     public Cell getHighestEnergyCell(Generation gen) {
         return gen.getAliveCells().stream()
-            .max((c1, c2) -> {
-                int energyCompare = Integer.compare(gen.getEnergyStates().get(c1), gen.getEnergyStates().get(c2));
+            .sorted((c1, c2) -> {
+                // First sort by energy (descending order)
+                int energyCompare = Integer.compare(gen.getEnergyStates().get(c2), gen.getEnergyStates().get(c1));
                 if (energyCompare != 0) return energyCompare;
-                // If energy is equal, compare by coordinates (top-left first)
-                int yCompare = Integer.compare(c1.getY(), c2.getY());
+                
+                // If energy is equal (tied), sort by Y coordinate (ascending)
+                int yCompare = Integer.compare(c1.getCoordinates().getY(), c2.getCoordinates().getY());
                 if (yCompare != 0) return yCompare;
-                return Integer.compare(c1.getX(), c2.getX());
+                
+                // If Y is also tied, sort by X coordinate (ascending)
+                return Integer.compare(c1.getCoordinates().getX(), c2.getCoordinates().getX());
             })
+            .findFirst()
             .orElse(null);
     }
 

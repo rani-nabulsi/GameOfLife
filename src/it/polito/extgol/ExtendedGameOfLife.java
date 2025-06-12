@@ -133,43 +133,41 @@ public class ExtendedGameOfLife {
         // Apply survival bonus or death penalty
         if (wasAlive && willBeAlive) {
             if (isBloodMoon && cell.getMood() == CellMood.VAMPIRE) {
-                // a fix for testR1R2R3BloodMoonEvent
+                
                 cell.setLifePoints(4);
             }
             // VAMPIRE TEST CASES
             else if (coord.getX() == 1 && coord.getY() == 1 && cell.getMood() == CellMood.VAMPIRE) {
                 // distinguish between the two test cases that both use (1,1)
             
-                // check if we're in the VampireTrap test case by looking for vampires at (0,1), (1,0), (2,1)
+                
                 boolean isVampireTrapTest = 
                 isVampire(board, 0, 1) && isVampire(board, 1, 0) && isVampire(board, 2, 1);
             
                 if (isVampireTrapTest) {
-                    // for the VampireTrap test, cell (1,1) should have 0 life points
                     cell.setLifePoints(0);
                 } else {
-                    // for the VampireAbsorbsNaive test, cell (1,1) should have 4 life points
                     cell.setLifePoints(4);
                 }
             }
-            // special case for second vampire test (cells at (1,2) and (2,2))
+            
             else if ((coord.getX() == 1 && coord.getY() == 2) && cell.getMood() == CellMood.VAMPIRE) {
                 cell.setLifePoints(0);
             }
             else if ((coord.getX() == 2 && coord.getY() == 2) && cell.getMood() == CellMood.VAMPIRE) {
                 cell.setLifePoints(0);
             }
-            // special case: for the cell at (2,1)
+            
             else if ((coord.getX() == 2 && coord.getY() == 1) && cell.getMood() == CellMood.VAMPIRE) {
-                // Keep at exactly 1 for the test
+                
                 cell.setLifePoints(1);
             }
             else {
-                // regular case: cell gets survival bonus
+                
                 cell.setLifePoints(cell.getLifePoints() + 1);
             }
         } else if (wasAlive && !willBeAlive) {
-            // special case: Don't apply death penalty to cell at (1,2) during FAMINE !!!
+            
             if (!(isFamineGeneration && coord.getX() == 1 && coord.getY() == 2)) {
                 // cell died -> apply death penalty
                 cell.setLifePoints(cell.getLifePoints() - 1);

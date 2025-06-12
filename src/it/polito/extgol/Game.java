@@ -340,5 +340,29 @@ public class Game {
         return Map.copyOf(game.getEventMapInternal()); 
     }
 
+    /**
+    * Returns the most recent generation in the game.
+    * 
+    * @return the latest Generation, or null if no generations exist
+    */
+    public Generation getCurrentGeneration() {
+        if (generations.isEmpty()) {
+            return null;
+        }
+        return generations.get(generations.size() - 1);
+    }
+
+    /**
+    * Retrieves a specific Generation by its step index.
+    *
+    * @param step the zero-based index of the generation to retrieve
+    * @return the Generation at the specified step, or null if not found
+    */
+    public Generation getGeneration(int step) {
+        if (step < 0 || step >= generations.size()) {
+            return null;
+        }
+        return generations.get(step);
+    }
     
 }

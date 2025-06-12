@@ -70,12 +70,29 @@ public class Generation {
     private Map<Cell, Boolean> cellAlivenessStates = new HashMap<>();
 
 
-   /** Store a snapshot of each cell's lifePoints for this specific generation */
-   @ElementCollection
-   @MapKeyJoinColumn(name = "cell_id")
-   @Column(name = "energy")
-   private Map<Cell, Integer> energyStates = new HashMap<>();  // added for testing purposes
 
+
+   /** ADDED: Store a snapshot of each cell's mood for this specific generation */
+   @ElementCollection
+   @CollectionTable(name = "generation_mood", joinColumns = {
+            @JoinColumn(name = "generation_id", referencedColumnName = "id"),
+            @JoinColumn(name = "game_id", referencedColumnName = "game_id"),
+            @JoinColumn(name = "board_id", referencedColumnName = "board_id")
+    })
+   @MapKeyJoinColumn(name = "cell_id")
+   @Column(name = "mood")
+   private Map<Cell, CellMood> moodStates = new HashMap<>();
+
+   /** Store a snapshot of each cell's lifePoints for this specific generation */
+    @ElementCollection
+    @CollectionTable(name = "generation_energy", joinColumns = {
+            @JoinColumn(name = "generation_id", referencedColumnName = "id"),
+            @JoinColumn(name = "game_id", referencedColumnName = "game_id"),
+            @JoinColumn(name = "board_id", referencedColumnName = "board_id")
+    })
+    @MapKeyJoinColumn(name = "cell_id")
+    @Column(name = "energy")
+    private Map<Cell, Integer> energyStates = new HashMap<>();
     /**
      * Protected no-argument constructor required by JPA.
      *
@@ -146,6 +163,7 @@ public class Generation {
         Generation init = new Generation(game, board, 0);
         init.snapCells();
         init.snapEnergy();
+        init.snapMood(); 
         game.addGeneration(init, 0);
         return init;
     }
@@ -170,6 +188,7 @@ public class Generation {
         init.setState(aliveCells, true);
         init.snapCells();
         init.snapEnergy();
+        init.snapMood();
         game.addGeneration(init, 0);
         return init;
     }
@@ -185,9 +204,18 @@ public class Generation {
     public static Generation createNextGeneration(Generation prev) {
         Objects.requireNonNull(prev, "Previous generation cannot be null");
 
+        // ADDED: apply awaiting mood changes for all cells
+        for (Tile tile : prev.getBoard().getTiles()) {
+            Cell cell = tile.getCell();
+            if (cell != null) {
+                cell.applyAwaitingMood();
+            }
+        }
+
         Generation next = new Generation(prev.getGame(), prev.getBoard(), prev.getStep() + 1);
         next.snapCells();
         next.snapEnergy();
+        next.snapMood();
         prev.getGame().addGeneration(next, next.step);
         return next;
     }
@@ -217,14 +245,19 @@ public class Generation {
         return Map.copyOf(cellAlivenessStates);
     }
 
-    /*private Map<Cell, Integer> snapEnergy() {
-        energyStates.clear();
+    /**
+     * ADDED: Captures the current mood of all cells on the board
+     * into the persistent moodStates map.
+     */
+    public void snapMood() {
+        moodStates.clear();
         for (Tile tile : board.getTiles()) {
             Cell cell = tile.getCell();
-            energyStates.put(cell, cell.getLifePoints());
+            if (cell != null) {
+                moodStates.put(cell, cell.getMood());
+            }
         }
-        return Map.copyOf(energyStates);
-    }*/
+    }
 
     /**
      * Retrieves all cells that are marked as alive in this generation’s snapshot.
@@ -256,6 +289,7 @@ public class Generation {
         }
         this.snapCells();
         snapEnergy();
+        snapMood();
     }
 
     /**
@@ -334,15 +368,18 @@ public class Generation {
 
         for (Map.Entry<Coord, CellType> entry : cellTypesMap.entrySet()) {
             Tile tile = board.getTile(entry.getKey());
-            if (tile == null || tile.getCell() == null) {
+            if (tile == null) {
                 throw new IllegalStateException("No tile found at coordinate: " + entry.getKey());
             } else {
-                tile.getCell().setType(entry.getValue());
-                tile.getCell().setAlive(true); // Set the cell as alive
+                // Create an actual specialized cell instance
+                tile.createSpecializedCell(entry.getValue());
+                tile.getCell().setAlive(true);
             }
         }
 
         initialGeneration.snapCells();
+        initialGeneration.snapEnergy();
+        initialGeneration.snapMood();
         game.addGeneration(initialGeneration, 0);
         return initialGeneration;
     }
@@ -376,8 +413,7 @@ public class Generation {
      * @throws UnsupportedOperationException until implemented
      */
     public Map<Cell, CellMood> getMoodStates() {
-        // TODO: create mood states getter
-        return null;
+        return Map.copyOf(moodStates);
     }
 
     /**
@@ -390,23 +426,21 @@ public class Generation {
         this.cellAlivenessStates = cellAlivenessStates;
     }
 
-    /*
-     * Snapshots the current lifePoints (energy) of all cells in this generation
-     * This method should be called only after evolving to a new generation to record the energy state
-     * NOTE: this is different from snapCells()
+     /**
+     * ADDED: Injects the persistent map of cell mood states loaded by Hibernate.
+     *
+     * @param moodStates a Map from Cell to CellMood indicating each cell's mood
      */
-    /*public void snapshotEnergy() {
-        energyStates = new HashMap<>();
-        for (Tile tile : board.getTiles()) {
-            Cell cell = tile.getCell();
-            if (cell != null) {
-                energyStates.put(cell, cell.getLifePoints());
-            }
-        }
-    }*/
+    public void setMoodStates(Map<Cell, CellMood> moodStates) {
+        this.moodStates = moodStates;
+    }
+
+    public void setEnergyStates(Map<Cell, Integer> energyStates) {
+        this.energyStates = energyStates;
+    }
 
     public void snapEnergy() {
-        energyStates = new HashMap<>();
+        energyStates.clear();
         for (Tile tile : board.getTiles()) {
             Cell cell = tile.getCell();
             if (cell != null) {

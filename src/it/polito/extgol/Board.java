@@ -426,25 +426,6 @@ public class Board {
         return tile != null ? tile.getCell() : null;
     }
 
-    /*
-     * returns the neighbors of a given cell
-     * called in Game
-     */
-    public List<Cell> getNeighbors(Cell cell) {
-    List<Cell> neighbors = new ArrayList<>();
-    Coord coord = cell.getCoordinates(); // Assumes Cell has a getCoord() method
-    int[] dx = {-1, 0, 1};
-    int[] dy = {-1, 0, 1};
-    for (int x : dx) {
-        for (int y : dy) {
-            if (x == 0 && y == 0) continue;
-            Coord neighborCoord = new Coord(coord.getX() + x, coord.getY() + y);
-            Cell neighbor = getCell(neighborCoord);
-            if (neighbor != null) {
-                neighbors.add(neighbor);
-            }
-        }
-    }
-    return neighbors;
-}
+    
+    
 }
